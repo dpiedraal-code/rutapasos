@@ -394,7 +394,7 @@ async function newRound(){
   $('board').classList.add('hide');$('panel').classList.add('hide');
   const s=await(G.pending||nextSong());
   if(!s){
-    $('loading').innerHTML='No se han podido cargar las canciones. Comprueba que tienes internet y que has que el móvil no está en modo ahorro de datos.<br><small style="opacity:.6">Código: v4 · '+esc(JSON.stringify(diag))+'</small><br><br><button class="pri" id="retry">Reintentar</button>';
+    $('loading').innerHTML='No se han podido cargar las canciones. Comprueba que tienes internet y que el móvil no está en modo ahorro de datos.<br><small style="opacity:.6">Código: v4 · '+esc(JSON.stringify(diag))+'</small><br><br><button class="pri" id="retry">Reintentar</button>';
     $('retry').onclick=()=>{fails=0;G.round--;G.pending=null;newRound()};return;
   }
   G.cur=s;G.pending=nextSong();
