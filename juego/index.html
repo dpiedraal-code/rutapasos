@@ -92,7 +92,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 20 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 21 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -164,6 +164,7 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 .pick{grid-column:1/-1;background:#0f1116;border:1px solid var(--line);border-radius:12px;padding:10px}
 .sw{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}.sw.on{border-color:#fff}
 .em{width:40px;height:40px;min-height:0;padding:0;font-size:22px;background:transparent}.em.on{background:var(--line)}
+#ban.on{background:var(--ink);color:var(--bg)}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -623,7 +624,7 @@ function reveal(){
     <div class="row" style="justify-content:center;margin-top:18px"><button id="replay">Escucharla otra vez</button><button id="ban">No la conocemos, no ponerla más</button><button class="pri" id="nx">${last?'Ver resultados':'Siguiente canción'}</button></div>`;
   $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w,v=(G.win[i]+1)%(G.am?2:3);G.win[i]=v;b.className='bz sc'+v;b.querySelector('small').textContent=v?'+'+v:'0'};
   $('replay').onclick=()=>playTo(30);
-  $('ban').onclick=()=>{ban.add(s.id);LS.set('adv_ban',[...ban]);$('ban').textContent='Vale, no volverá a salir';$('ban').disabled=true};
+  $('ban').onclick=()=>{const on=!ban.has(s.id);on?ban.add(s.id):ban.delete(s.id);LS.set('adv_ban',[...ban]);$('ban').textContent=on?'✓ No volverá a salir (toca para deshacer)':'No la conocemos, no ponerla más';$('ban').classList.toggle('on',on)};
   $('nx').onclick=()=>{
     G.win.forEach((v,i)=>G.players[i].pts+=v);
     G.history.push({t:s.t,a:s.a,who:G.win.map((v,i)=>v?G.players[i].n+' +'+v:'').filter(Boolean).join(', ')||null});
