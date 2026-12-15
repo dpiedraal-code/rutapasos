@@ -42,7 +42,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 <section id="setup">
   <div class="head">
     <h1>Adivina la canción</h1>
-    <span class="mute">De 2 a 4 jugadores · fragmentos de 30 s de Apple Music</span>
+    <span class="mute">De 2 a 4 jugadores · fragmentos de 30 s de Deezer</span>
   </div>
 
   <div class="card">
@@ -345,7 +345,7 @@ async function lookup(e){
     rs.sort((x,y)=>scoreOf(y.title,y.artist.name,title,artist1)-scoreOf(x.title,x.artist.name,title,artist1));
     const r=rs[0];
     if(r&&scoreOf(r.title,r.artist.name,title,artist1)>=3)return{...e,url:r.preview,cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
-  }catch(err){}
+  }catch(err){diag.deezer=err.message}
   /* 2) Apple */
   for(const country of ['ES','US']){
     try{
@@ -354,11 +354,11 @@ async function lookup(e){
       rs.sort((x,y)=>scoreOf(y.trackName,y.artistName,title,artist1)-scoreOf(x.trackName,x.artistName,title,artist1));
       const r=rs[0];
       if(r&&scoreOf(r.trackName,r.artistName,title,artist1)>=3)return{...e,url:r.previewUrl,cover:(r.artworkUrl100||'').replace('100x100','400x400')};
-    }catch(err){}
+    }catch(err){diag.apple=err.message}
   }
   throw new Error('none');
 }
-let fails=0;
+let fails=0;const diag={};
 async function nextSong(){
   while(true){
     if(!deck.length)buildDeck();
@@ -394,7 +394,7 @@ async function newRound(){
   $('board').classList.add('hide');$('panel').classList.add('hide');
   const s=await(G.pending||nextSong());
   if(!s){
-    $('loading').innerHTML='No se han podido cargar las canciones. Comprueba que tienes internet y que has que el móvil no está en modo ahorro de datos.<br><br><button class="pri" id="retry">Reintentar</button>';
+    $('loading').innerHTML='No se han podido cargar las canciones. Comprueba que tienes internet y que has que el móvil no está en modo ahorro de datos.<br><small style="opacity:.6">Código: v4 · '+esc(JSON.stringify(diag))+'</small><br><br><button class="pri" id="retry">Reintentar</button>';
     $('retry').onclick=()=>{fails=0;G.round--;G.pending=null;newRound()};return;
   }
   G.cur=s;G.pending=nextSong();
