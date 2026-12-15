@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adivina la canción</title>
+<meta name="description" content="Juego gratis para adivinar canciones con amigos: suenan 10 segundos y gana quien la saque antes. Reguetón, fiesta y verbena, rap, pop y rock.">
+<meta name="theme-color" content="#0d0e12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Adivina">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dpiedraal-code.github.io/rutapasos/juego/">
+<meta property="og:title" content="Adivina la canción">
+<meta property="og:description" content="Suenan 10 segundos. ¿Quién la saca antes? Juego gratis para jugar con amigos.">
+<meta property="og:image" content="https://dpiedraal-code.github.io/rutapasos/juego/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +68,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 11 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 12 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de los tres.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -109,6 +123,9 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 .tg{padding:10px 12px;font-size:15px;border:1px solid var(--line);background:transparent}
 .tg.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 button{touch-action:manipulation}
+.dz{margin-top:12px;font-size:14px;padding:8px 14px;min-height:40px;background:transparent;border:1px solid var(--line);color:var(--ink)}
+.foot{margin-top:40px;text-align:center;font-size:13px;color:var(--mute)}
+.foot a{color:var(--mute)}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -164,6 +181,11 @@ button{touch-action:manipulation}
   </div>
 </section>
 
+<footer class="foot">
+  <div class="row" style="justify-content:center"><button id="share" class="chip">Compartir el juego</button></div>
+  <p>Fragmentos de 30 s vía la API pública de Deezer. Toda la música pertenece a sus artistas y discográficas; aquí solo se escucha un trozo y se enlaza a la canción entera.</p>
+  <p><a href="privacidad.html">Privacidad y aviso legal</a> · Proyecto sin ánimo de lucro hecho por amigos</p>
+</footer>
 </main>
 
 <script>
@@ -360,6 +382,7 @@ function drawCats(){
 }
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new Set(Object.keys(CAT)):new Set([c]);drawCats()};
 drawPlayers();drawCats();
+$('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Adivina la canción',text:'Suenan 10 segundos, ¿quién la saca antes?',url});return}await navigator.clipboard.writeText(url);$('share').textContent='Enlace copiado'}catch(e){}};
 let AM=false,arts=[];
 const SUG=['Bad Bunny','Quevedo','Karol G','Feid','Rosalía','Aitana','Estopa','Melendi','El Canto del Loco','Fito & Fitipaldis','Camela','Omar Montes','Linkin Park','Nirvana','Green Day','Eminem','Drake','Dua Lipa','Taylor Swift','Shakira'];
 function drawArts(){
@@ -383,7 +406,7 @@ async function loadArtists(){
       for(const r of tp.data||[]){
         const k=norm(r.title);
         if(!r.preview||seen.has(k)||/remix|live|en vivo|karaoke|instrumental|acoustic|sped up|slowed/i.test(r.title))continue;
-        seen.add(k);list.push({cat:'art',a:r.artist.name,t:r.title,id:'art|'+art.name+'|'+k,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''});
+        seen.add(k);list.push({cat:'art',a:r.artist.name,t:r.title,id:'art|'+art.name+'|'+k,url:r.preview,link:r.link,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''});
       }
       for(let i=list.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[list[i],list[j]]=[list[j],list[i]]}
       const fresh=list.filter(x=>!used.has(x.id)&&!ban.has(x.id));
@@ -439,7 +462,7 @@ async function lookup(e){
       if(!rs.length)continue;
       rs.sort((x,y)=>scoreOf(y.title,y.artist.name,title,artist1)-scoreOf(x.title,x.artist.name,title,artist1));
       const r=rs[0],sc=scoreOf(r.title,r.artist.name,title,artist1);
-      if(sc>=5||(sc===4&&title.length>=12))return{...e,t:r.title,a:r.artist.name,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
+      if(sc>=5||(sc===4&&title.length>=12))return{...e,t:r.title,a:r.artist.name,url:r.preview,link:r.link,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
       why='no coincide ('+r.title+')';
     }catch(err){why='deezer '+err.message;diag.deezer=err.message;break}
   }
@@ -451,7 +474,7 @@ async function lookup(e){
       if(!rs.length)continue;
       rs.sort((x,y)=>scoreOf(y.trackName,y.artistName,title,artist1)-scoreOf(x.trackName,x.artistName,title,artist1));
       const r=rs[0];
-      if(scoreOf(r.trackName,r.artistName,title,artist1)>=5)return{...e,t:r.trackName,a:r.artistName,url:r.previewUrl,src:'Apple',cover:(r.artworkUrl100||'').replace('100x100','400x400')};
+      if(scoreOf(r.trackName,r.artistName,title,artist1)>=5)return{...e,t:r.trackName,a:r.artistName,url:r.previewUrl,link:r.trackViewUrl,src:'Apple',cover:(r.artworkUrl100||'').replace('100x100','400x400')};
     }catch(err){diag.apple=err.message}
   }
   diag.last=e.t+': '+why;diag.skipped=(diag.skipped||0)+1;
@@ -526,7 +549,7 @@ function reveal(){
   stop();G.phase='reveal';G.win=G.players.map(()=>({a:0,t:0}));
   const s=G.cur,last=G.round>=G.rounds;
   $('board').classList.add('hide');$('panel').classList.remove('hide');
-  $('panel').innerHTML=`<div class="rev">${s.cover?`<img src="${esc(s.cover)}" alt="">`:''}<div><p class="mute" style="margin:0">Era…</p><p class="ttl">${esc(s.t)}</p><p style="margin:4px 0 0;font-size:18px">${esc(s.a)}</p></div></div>
+  $('panel').innerHTML=`<div class="rev">${s.cover?`<img src="${esc(s.cover)}" alt="">`:''}<div><p class="mute" style="margin:0">Era…</p><p class="ttl">${esc(s.t)}</p><p style="margin:4px 0 0;font-size:18px">${esc(s.a)}</p>${s.link&&/^https:\/\//.test(s.link)?`<a class="btn dz" href="${esc(s.link)}" target="_blank" rel="noopener">Escuchar entera en ${s.src==='Apple'?'Apple Music':'Deezer'}</a>`:''}</div></div>
     <p style="margin:22px 0 4px">¿Quién ha acertado?</p><p class="mute" style="margin:0 0 10px;font-size:14px">Marca a cada uno lo que haya dicho bien. El artista y el título pueden ser de personas distintas.</p>
     <div id="who" class="who">${G.players.map((p,i)=>`<div class="wr"><span class="wn"><span class="dot" style="background:${p.c}"></span>${esc(p.n)}</span>${G.am?'':`<button class="tg" data-w="${i}" data-k="a">Artista +1</button>`}<button class="tg" data-w="${i}" data-k="t">${G.am?'Canción +1':'Título +1'}</button></div>`).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:18px"><button id="replay">Escucharla otra vez</button><button id="ban">No la conocemos, no ponerla más</button><button class="pri" id="nx">${last?'Ver resultados':'Siguiente canción'}</button></div>`;
