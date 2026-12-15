@@ -332,25 +332,33 @@ function scoreOf(tn,an,title,artist1){
 async function lookup(e){
   const artist1=norm(e.a.split(/&| feat| y /)[0]);
   const title=norm(e.t);
-  const term=encodeURIComponent(e.a.replace(/&/g,' ')+' '+e.t);
+  const qs=[e.a.replace(/&/g,' ')+' '+e.t, e.t+' '+e.a.split(/&/)[0]];
+  let why='sin resultados';
   /* 1) Deezer */
-  try{
-    const d=await jsonp(`https://api.deezer.com/search?q=${term}&limit=15&output=jsonp`);
-    const rs=(d.data||[]).filter(r=>r.preview);
-    rs.sort((x,y)=>scoreOf(y.title,y.artist.name,title,artist1)-scoreOf(x.title,x.artist.name,title,artist1));
-    const r=rs[0];
-    if(r&&scoreOf(r.title,r.artist.name,title,artist1)>=3)return{...e,url:r.preview,cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
-  }catch(err){diag.deezer=err.message}
+  for(const q of qs){
+    try{
+      const d=await jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=25&output=jsonp`);
+      if(d.error){why='deezer '+(d.error.message||'error');break}
+      const rs=(d.data||[]).filter(r=>r.preview);
+      if(!rs.length)continue;
+      rs.sort((x,y)=>scoreOf(y.title,y.artist.name,title,artist1)-scoreOf(x.title,x.artist.name,title,artist1));
+      const r=rs[0],sc=scoreOf(r.title,r.artist.name,title,artist1);
+      if(sc>=2)return{...e,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
+      why='no coincide ('+r.title+')';
+    }catch(err){why='deezer '+err.message;diag.deezer=err.message;break}
+  }
   /* 2) Apple */
   for(const country of ['ES','US']){
     try{
-      const d=await jsonp(`https://itunes.apple.com/search?term=${term}&country=${country}&media=music&entity=song&limit=15`);
+      const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(qs[0])}&country=${country}&media=music&entity=song&limit=25`);
       const rs=(d.results||[]).filter(r=>r.previewUrl);
+      if(!rs.length)continue;
       rs.sort((x,y)=>scoreOf(y.trackName,y.artistName,title,artist1)-scoreOf(x.trackName,x.artistName,title,artist1));
       const r=rs[0];
-      if(r&&scoreOf(r.trackName,r.artistName,title,artist1)>=3)return{...e,url:r.previewUrl,cover:(r.artworkUrl100||'').replace('100x100','400x400')};
+      if(scoreOf(r.trackName,r.artistName,title,artist1)>=2)return{...e,url:r.previewUrl,src:'Apple',cover:(r.artworkUrl100||'').replace('100x100','400x400')};
     }catch(err){diag.apple=err.message}
   }
+  diag.last=e.t+': '+why;diag.skipped=(diag.skipped||0)+1;
   throw new Error('none');
 }
 let fails=0;const diag={};
@@ -360,7 +368,7 @@ async function nextSong(){
     const e=deck.pop();
     used.add(e.id);
     try{const s=await lookup(e);fails=0;return s}
-    catch(err){fails++;if(fails>=6)return null}
+    catch(err){fails++;if(fails>=12)return null}
   }
 }
 
@@ -394,7 +402,7 @@ async function newRound(){
   }
   G.cur=s;G.pending=nextSong();
   audio.src=s.url;audio.load();
-  $('ctag').textContent=CAT[s.cat];$('ctag').classList.remove('hide');
+  $('ctag').textContent=CAT[s.cat]+' · '+s.src+(diag.skipped?' · saltadas '+diag.skipped:'');$('ctag').classList.remove('hide');
   $('loading').classList.add('hide');$('board').classList.remove('hide');
   G.phase='play';drawBoard();
 }
