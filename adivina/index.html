@@ -92,7 +92,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 17 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 18 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -178,7 +178,7 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 </style>
 <section id="game" class="hide">
   <div class="top">
-    <span class="row" style="gap:10px"><span class="ttl" id="rnd" style="font-size:22px"></span><button class="help" data-help aria-label="Cómo se juega">?</button></span>
+    <span class="row" style="gap:10px"><span class="ttl" id="rnd" style="font-size:22px"></span><button class="help" data-help aria-label="Cómo se juega">?</button><button class="help" id="toMenu" aria-label="Volver al menú principal" style="width:auto;padding:0 12px;border-radius:999px;font-size:14px">⌂ Menú</button></span>
     <span class="tag" id="ctag"></span>
   </div>
   <div class="scores" id="scores"></div>
@@ -443,7 +443,8 @@ function drawCats(){
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new Set(Object.keys(CAT)):new Set([c]);drawCats()};
 drawPlayers();drawCats();
 document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b&&b.dataset.mode==='grita')show('setup')};
-$('toHome').onclick=()=>show('home');$('toHome2').onclick=()=>{stop();show('home')};
+$('toHome').onclick=()=>show('home');
+$('toMenu').onclick=()=>{if(!confirm('¿Salir de la partida y volver al menú? Se perderán los puntos.'))return;stop();show('home')};$('toHome2').onclick=()=>{stop();show('home')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-help]')){const d=$('helpd');d.showModal?d.showModal():d.setAttribute('open','')}});
 $('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Adivina la canción',text:'Suenan 10 segundos, ¿quién la saca antes?',url});return}await navigator.clipboard.writeText(url);$('share').textContent='Enlace copiado'}catch(e){}};
 let AM=false,arts=[],adiff=0;
