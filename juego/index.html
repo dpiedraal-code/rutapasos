@@ -92,7 +92,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 19 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 20 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -444,7 +444,7 @@ $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new
 drawPlayers();drawCats();
 document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b&&b.dataset.mode==='grita')show('setup')};
 $('toHome').onclick=()=>show('home');
-$('toMenu').onclick=()=>{if(!confirm('¿Salir de la partida y volver al menú? Se perderán los puntos.'))return;stop();show('home')};$('toHome2').onclick=()=>{stop();show('home')};
+$('toMenu').onclick=()=>{if(!confirm('¿Salir de la partida y volver a la configuración? Se perderán los puntos.'))return;stop();show('setup')};$('toHome2').onclick=()=>{stop();show('home')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-help]')){const d=$('helpd');d.showModal?d.showModal():d.setAttribute('open','')}});
 $('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Adivina la canción',text:'Suenan 10 segundos, ¿quién la saca antes?',url});return}await navigator.clipboard.writeText(url);$('share').textContent='Enlace copiado'}catch(e){}};
 let AM=false,arts=[],adiff=0;
