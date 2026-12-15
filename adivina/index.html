@@ -92,7 +92,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 16 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 17 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -101,6 +101,8 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
       <div class="row" id="achosen" style="margin-top:10px"></div>
       <p class="mute" style="font-size:13px;margin:12px 0 6px">O toca alguno:</p>
       <div class="row" id="asug"></div>
+      <p class="mute" style="font-size:13px;margin:14px 0 6px">Dificultad:</p>
+      <div class="row" id="adiff"><button class="chip on" data-d="0">Fácil · sus éxitos</button><button class="chip" data-d="1">Medio</button><button class="chip" data-d="2">Difícil · menos conocidas</button></div>
       <p class="mute" style="font-size:13px;margin:10px 0 0">En este modo el artista ya lo sabéis: solo puntúa decir la canción o cantarla.</p>
       <p id="amsg" style="color:var(--acc);margin:8px 0 0"></p>
     </div>
@@ -444,7 +446,8 @@ document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mod
 $('toHome').onclick=()=>show('home');$('toHome2').onclick=()=>{stop();show('home')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-help]')){const d=$('helpd');d.showModal?d.showModal():d.setAttribute('open','')}});
 $('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Adivina la canción',text:'Suenan 10 segundos, ¿quién la saca antes?',url});return}await navigator.clipboard.writeText(url);$('share').textContent='Enlace copiado'}catch(e){}};
-let AM=false,arts=[];
+let AM=false,arts=[],adiff=0;
+$('adiff').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;adiff=+b.dataset.d;$('adiff').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
 const SUG=['Bad Bunny','Quevedo','Karol G','Feid','Rosalía','Aitana','Estopa','Melendi','El Canto del Loco','Fito & Fitipaldis','Camela','Omar Montes','Linkin Park','Nirvana','Green Day','Eminem','Drake','Dua Lipa','Taylor Swift','Shakira'];
 function drawArts(){
   $('achosen').innerHTML=arts.map((a,i)=>`<button class="chip on" data-ri="${i}">${esc(a)} ✕</button>`).join('')||'<span class="mute" style="font-size:14px">Aún no has elegido ninguno</span>';
@@ -469,6 +472,9 @@ async function loadArtists(){
         if(!r.preview||seen.has(k)||/remix|live|en vivo|karaoke|instrumental|acoustic|sped up|slowed/i.test(r.title))continue;
         seen.add(k);list.push({cat:'art',a:r.artist.name,t:r.title,id:'art|'+art.name+'|'+k,url:r.preview,link:r.link,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''});
       }
+      const rng=[[0,10],[0,25],[15,50]][adiff];
+      let pick=list.slice(rng[0],rng[1]);if(pick.length<5)pick=list.slice(Math.max(0,list.length-10));
+      list.length=0;list.push(...pick);
       for(let i=list.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[list[i],list[j]]=[list[j],list[i]]}
       const fresh=list.filter(x=>!used.has(x.id)&&!ban.has(x.id));
       per.push(fresh.length>=5?fresh:list.filter(x=>!ban.has(x.id)));
