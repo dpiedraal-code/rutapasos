@@ -56,7 +56,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 <section id="setup">
   <div class="head">
     <h1>Adivina la canción <button class="help" data-help aria-label="Cómo se juega">?</button></h1>
-    <span class="mute">De 2 a 4 jugadores · fragmentos de 30 s de Deezer</span>
+    <span class="mute">De 2 a 8 jugadores · fragmentos de 30 s de Deezer</span>
   </div>
 
   <div class="card">
@@ -68,7 +68,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 12 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 14 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de los tres.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -130,6 +130,10 @@ button{touch-action:manipulation}
 dialog{max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
+#who .bz{color:var(--ink);background:transparent;border:3px solid var(--c);transition:background .12s}
+#who .bz small{font:700 20px 'Space Grotesk',sans-serif;opacity:1}
+#who .bz.sc1{background:color-mix(in srgb,var(--c) 45%,transparent);color:#fff}
+#who .bz.sc2{background:var(--c);color:#0d0e12}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -188,7 +192,7 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 <dialog id="helpd">
   <h2>Cómo se juega</h2>
   <ol>
-    <li><b>Poned vuestros nombres</b> (de 2 a 4) y elegid un modo: reguetón, fiesta y verbena, rap y pop, rock o <b>Por artistas</b>, donde elegís vosotros de 3 a 5 artistas.</li>
+    <li><b>Poned vuestros nombres</b> (de 2 a 8) y elegid un modo: reguetón, fiesta y verbena, rap y pop, rock o <b>Por artistas</b>, donde elegís vosotros de 3 a 5 artistas.</li>
     <li>Dad al <b>▶</b>: suenan <b>10 segundos</b> de una canción al azar.</li>
     <li><b>Gritad</b> el título y el artista en cuanto la sepáis. Podéis volver a escucharla si nadie la saca.</li>
     <li>Pulsad <b>Ver qué canción era</b> y marcad a cada uno lo que dijo bien:
@@ -371,7 +375,7 @@ Papa Roach|Last Resort`
 };
 const CAT={reg:'Reguetón de ahora',es:'Fiesta y verbena',en:'Rap y pop en inglés',rock:'Rock de siempre'};
 const STG=[0.5,1,2,4,8,15], PTS=[6,5,4,3,2,1], MAX=15;
-const KEYS=['A','L','B','P'], COL=['#ff4d6d','#3ec1ff','#ffc53d','#7ee081'];
+const KEYS=['','','','','','','',''], COL=['#ff4d6d','#3ec1ff','#ffc53d','#7ee081','#c49bff','#ff9f43','#2ee6d6','#ff7bd5'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
@@ -388,11 +392,11 @@ let limit=0, raf=0;
 /* ---------- setup ---------- */
 function drawPlayers(){
   $('plist').innerHTML=names.map((n,i)=>`<div class="pl"><span class="dot" style="background:${COL[i]}"></span><input data-i="${i}" value="${esc(n)}" maxlength="16" aria-label="Nombre del jugador ${i+1}">${names.length>2?`<button class="x" data-del="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}</div>`).join('');
-  $('addp').classList.toggle('hide',names.length>=4);
+  $('addp').classList.toggle('hide',names.length>=8);
 }
 $('plist').addEventListener('input',e=>{if(e.target.dataset.i!=null)names[e.target.dataset.i]=e.target.value});
 $('plist').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){names.splice(+d,1);drawPlayers()}});
-$('addp').onclick=()=>{if(names.length<4){names.push('Jugador '+(names.length+1));drawPlayers()}};
+$('addp').onclick=()=>{if(names.length<8){names.push('Jugador '+(names.length+1));drawPlayers()}};
 function drawCats(){
   const all=cats.size===Object.keys(CAT).length;
   $('cats').innerHTML=Object.keys(CAT).map(k=>`<button class="chip ${!all&&cats.has(k)?'on':''}" data-c="${k}">${CAT[k]}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="mix">Mezcla de todo</button>`;
@@ -564,19 +568,19 @@ function togglePlay(){
 $('play').onclick=togglePlay;
 $('reveal').onclick=()=>{if(G.phase==='play')reveal()};
 function reveal(){
-  stop();G.phase='reveal';G.win=G.players.map(()=>({a:0,t:0}));
+  stop();G.phase='reveal';G.win=G.players.map(()=>0);
   const s=G.cur,last=G.round>=G.rounds;
   $('board').classList.add('hide');$('panel').classList.remove('hide');
   $('panel').innerHTML=`<div class="rev">${s.cover?`<img src="${esc(s.cover)}" alt="">`:''}<div><p class="mute" style="margin:0">Era…</p><p class="ttl">${esc(s.t)}</p><p style="margin:4px 0 0;font-size:18px">${esc(s.a)}</p>${s.link&&/^https:\/\//.test(s.link)?`<a class="btn dz" href="${esc(s.link)}" target="_blank" rel="noopener">Escuchar entera en ${s.src==='Apple'?'Apple Music':'Deezer'}</a>`:''}</div></div>
-    <p style="margin:22px 0 4px">¿Quién ha acertado?</p><p class="mute" style="margin:0 0 10px;font-size:14px">Marca a cada uno lo que haya dicho bien. El artista y el título pueden ser de personas distintas.</p>
-    <div id="who" class="who">${G.players.map((p,i)=>`<div class="wr"><span class="wn"><span class="dot" style="background:${p.c}"></span>${esc(p.n)}</span>${G.am?'':`<button class="tg" data-w="${i}" data-k="a">Artista +1</button>`}<button class="tg" data-w="${i}" data-k="t">${G.am?'Canción +1':'Título +1'}</button></div>`).join('')}</div>
+    <p style="margin:22px 0 4px">¿Quién ha acertado?</p><p class="mute" style="margin:0 0 12px;font-size:14px">${G.am?'Un toque: +1 por la canción. Otro toque: quitar.':'Un toque: +1 (artista o canción). Dos toques: +2 (las dos). Tres: quitar.'}</p>
+    <div class="buzz" id="who">${G.players.map((p,i)=>`<button class="bz sc0" data-w="${i}" style="--c:${p.c}">${esc(p.n)}<small>0</small></button>`).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:18px"><button id="replay">Escucharla otra vez</button><button id="ban">No la conocemos, no ponerla más</button><button class="pri" id="nx">${last?'Ver resultados':'Siguiente canción'}</button></div>`;
-  $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=G.win[+b.dataset.w],k=b.dataset.k;w[k]=w[k]?0:1;b.classList.toggle('on',!!w[k])};
+  $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w,v=(G.win[i]+1)%(G.am?2:3);G.win[i]=v;b.className='bz sc'+v;b.querySelector('small').textContent=v?'+'+v:'0'};
   $('replay').onclick=()=>playTo(30);
   $('ban').onclick=()=>{ban.add(s.id);LS.set('adv_ban',[...ban]);$('ban').textContent='Vale, no volverá a salir';$('ban').disabled=true};
   $('nx').onclick=()=>{
-    G.win.forEach((w,i)=>G.players[i].pts+=w.a+w.t);
-    G.history.push({t:s.t,a:s.a,who:G.win.map((w,i)=>w.a+w.t?G.players[i].n+' +'+(w.a+w.t):'').filter(Boolean).join(', ')||null});
+    G.win.forEach((v,i)=>G.players[i].pts+=v);
+    G.history.push({t:s.t,a:s.a,who:G.win.map((v,i)=>v?G.players[i].n+' +'+v:'').filter(Boolean).join(', ')||null});
     newRound();
   };
   playTo(30);
