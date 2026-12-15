@@ -54,6 +54,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 10 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de los tres.</p>
     <div class="row" id="cats"></div>
     <div class="row" style="margin-top:16px">
@@ -329,7 +330,10 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').re
 
 let names=['Jugador 1','Jugador 2','Jugador 3'];
 let cats=new Set(['reg']);
-let G=null, deck=[], used=new Set();
+let G=null, deck=[];
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let used=new Set(LS.get('adv_used')), ban=new Set(LS.get('adv_ban'));
+const saveUsed=()=>LS.set('adv_used',[...used]);
 const audio=new Audio(); audio.preload='auto';
 let limit=0, raf=0;
 
@@ -347,15 +351,16 @@ function drawCats(){
 }
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new Set(Object.keys(CAT)):new Set([c]);drawCats()};
 drawPlayers();drawCats();
+$('reset').onclick=()=>{used.clear();ban.clear();LS.set('adv_used',[]);LS.set('adv_ban',[]);$('reset').textContent='Hecho';$('reset').disabled=true};
 
 /* ---------- songs ---------- */
 function buildDeck(){
   deck=[];
   for(const c of cats)for(const line of SONGS[c].split('\n')){
     const [a,t]=line.split('|');const id=a+'|'+t;
-    if(!used.has(id))deck.push({cat:c,a,t,id});
+    if(!used.has(id)&&!ban.has(id))deck.push({cat:c,a,t,id});
   }
-  if(deck.length<5){used.clear();return buildDeck()}
+  if(deck.length<5){for(const c of cats)for(const l of SONGS[c].split('\n')){const[a,t]=l.split('|');used.delete(a+'|'+t)}saveUsed();deck=[];for(const c of cats)for(const l of SONGS[c].split('\n')){const[a,t]=l.split('|');const id=a+'|'+t;if(!ban.has(id))deck.push({cat:c,a,t,id})}}
   for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
 }
 function jsonp(url){
@@ -372,8 +377,9 @@ function jsonp(url){
 }
 function scoreOf(tn,an,title,artist1){
   tn=norm(tn);an=norm(an);let s=0;
-  if(tn===title)s+=4;else if(tn.startsWith(title)||title.startsWith(tn))s+=3;else if(tn.includes(title.split(' ')[0]))s+=1;
-  if(an.includes(artist1)||artist1.includes(an))s+=2;
+  if(!tn)return -9;
+  if(tn===title)s+=4;else if(tn.startsWith(title)||title.startsWith(tn))s+=3;else if(title.length>3&&tn.includes(title))s+=2;
+  if(an===artist1||an.includes(artist1)||an.split(' ')[0]===artist1.split(' ')[0])s+=2;
   if(/remix|karaoke|instrumental|live|en vivo|acoustic|cover|sped up|slowed/.test(tn))s-=3;return s;
 }
 async function lookup(e){
@@ -390,7 +396,7 @@ async function lookup(e){
       if(!rs.length)continue;
       rs.sort((x,y)=>scoreOf(y.title,y.artist.name,title,artist1)-scoreOf(x.title,x.artist.name,title,artist1));
       const r=rs[0],sc=scoreOf(r.title,r.artist.name,title,artist1);
-      if(sc>=2)return{...e,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
+      if(sc>=5)return{...e,t:r.title,a:r.artist.name,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
       why='no coincide ('+r.title+')';
     }catch(err){why='deezer '+err.message;diag.deezer=err.message;break}
   }
@@ -402,7 +408,7 @@ async function lookup(e){
       if(!rs.length)continue;
       rs.sort((x,y)=>scoreOf(y.trackName,y.artistName,title,artist1)-scoreOf(x.trackName,x.artistName,title,artist1));
       const r=rs[0];
-      if(scoreOf(r.trackName,r.artistName,title,artist1)>=2)return{...e,url:r.previewUrl,src:'Apple',cover:(r.artworkUrl100||'').replace('100x100','400x400')};
+      if(scoreOf(r.trackName,r.artistName,title,artist1)>=5)return{...e,t:r.trackName,a:r.artistName,url:r.previewUrl,src:'Apple',cover:(r.artworkUrl100||'').replace('100x100','400x400')};
     }catch(err){diag.apple=err.message}
   }
   diag.last=e.t+': '+why;diag.skipped=(diag.skipped||0)+1;
@@ -413,7 +419,7 @@ async function nextSong(){
   while(true){
     if(!deck.length)buildDeck();
     const e=deck.pop();
-    used.add(e.id);
+    used.add(e.id);saveUsed();
     try{const s=await lookup(e);fails=0;return s}
     catch(err){fails++;if(fails>=12)return null}
   }
@@ -477,9 +483,10 @@ function reveal(){
   $('panel').innerHTML=`<div class="rev">${s.cover?`<img src="${esc(s.cover)}" alt="">`:''}<div><p class="mute" style="margin:0">Era…</p><p class="ttl">${esc(s.t)}</p><p style="margin:4px 0 0;font-size:18px">${esc(s.a)}</p></div></div>
     <p style="margin:22px 0 4px">¿Quién ha acertado?</p><p class="mute" style="margin:0 0 10px;font-size:14px">Marca a cada uno lo que haya dicho bien. El artista y el título pueden ser de personas distintas.</p>
     <div id="who" class="who">${G.players.map((p,i)=>`<div class="wr"><span class="wn"><span class="dot" style="background:${p.c}"></span>${esc(p.n)}</span><button class="tg" data-w="${i}" data-k="a">Artista +1</button><button class="tg" data-w="${i}" data-k="t">Título +1</button></div>`).join('')}</div>
-    <div class="row" style="justify-content:center;margin-top:18px"><button id="replay">Escucharla otra vez</button><button class="pri" id="nx">${last?'Ver resultados':'Siguiente canción'}</button></div>`;
+    <div class="row" style="justify-content:center;margin-top:18px"><button id="replay">Escucharla otra vez</button><button id="ban">No la conocemos, no ponerla más</button><button class="pri" id="nx">${last?'Ver resultados':'Siguiente canción'}</button></div>`;
   $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=G.win[+b.dataset.w],k=b.dataset.k;w[k]=w[k]?0:1;b.classList.toggle('on',!!w[k])};
   $('replay').onclick=()=>playTo(30);
+  $('ban').onclick=()=>{ban.add(s.id);LS.set('adv_ban',[...ban]);$('ban').textContent='Vale, no volverá a salir';$('ban').disabled=true};
   $('nx').onclick=()=>{
     G.win.forEach((w,i)=>G.players[i].pts+=w.a+w.t);
     G.history.push({t:s.t,a:s.a,who:G.win.map((w,i)=>w.a+w.t?G.players[i].n+' +'+(w.a+w.t):'').filter(Boolean).join(', ')||null});
