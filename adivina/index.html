@@ -92,7 +92,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 22 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 23 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -173,6 +173,23 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 #ban.on{background:var(--ink);color:var(--bg)}
 .plr{display:flex;justify-content:flex-start;text-align:left;background:#0f1116;border:1px solid var(--line);width:100%}
 .plr span{display:grid}.plr small{color:var(--mute);font-size:13px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:26px 0 8px}
+.pc{flex:1;max-width:170px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ava{width:64px;height:64px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:34px;box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--c)}
+.first .ava{width:88px;height:88px;font-size:46px}
+.crown{font-size:42px;line-height:1;margin-bottom:-6px;animation:bob 1.6s ease-in-out infinite}
+.pn{font:700 18px/1.15 'Space Grotesk',sans-serif;margin-top:12px;overflow-wrap:anywhere}
+.first .pn{font-size:26px}
+.pp{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.first .pp{color:var(--ink);font-weight:600;font-size:16px}
+.blk{width:100%;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--c) 70%,#000);display:flex;justify-content:center;padding-top:8px;animation:rise .7s ease-out both}
+.blk span{font:700 34px 'Space Grotesk',sans-serif;color:rgba(255,255,255,.9)}
+.first .blk{background:var(--c)}
+@keyframes rise{from{transform:scaleY(0);transform-origin:bottom}to{transform:scaleY(1);transform-origin:bottom}}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear 1 both}
+@keyframes fall{to{top:105%;transform:rotate(720deg) translateX(40px)}}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -216,8 +233,10 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 </style>
 <section id="end" class="hide">
   <p class="mute" style="margin:0 0 6px">Fin de la partida</p>
-  <h1 id="winner"></h1>
+  <h1 id="winner" style="text-align:center"></h1>
+  <div class="podium" id="podium"></div>
   <div class="rank" id="rank"></div>
+  <div id="confetti" aria-hidden="true"></div>
   <div class="row" style="margin-top:22px">
     <button id="again" class="pri">Revancha</button>
     <button id="newp">Cambiar jugadores o música</button>
@@ -677,8 +696,18 @@ function finish(){
   stop();show('end');
   const r=[...G.players].sort((a,b)=>b.pts-a.pts);
   const tie=r.length>1&&r[0].pts===r[1].pts;
-  $('winner').textContent=tie?'¡Empate!':`Gana ${r[0].n}`;
-  $('rank').innerHTML=r.map((p,i)=>`<div class="rk ${i===0&&!tie?'w':''}"><span class="n">${i+1}</span><span class="dot" style="background:${p.c}"></span><span class="p">${esc(p.n)}</span><b>${p.pts}</b></div>`).join('');
+  const sp=p=>{const i=p.n.indexOf(' ');return i>0?[p.n.slice(0,i),p.n.slice(i+1)]:['',p.n]};
+  const place=r.map(p=>r.findIndex(q=>q.pts===p.pts)+1);
+  $('winner').textContent=tie?'¡Empate en lo más alto!':`¡Gana ${sp(r[0])[1]}!`;
+  const order=r.length>=3?[1,0,2]:r.length===2?[1,0]:[0];
+  const H={1:150,2:105,3:75};
+  $('podium').innerHTML=order.map(i=>{const p=r[i],[em,nm]=sp(p),pl=place[i];return `<div class="pc ${pl===1?'first':''}" style="--c:${p.c}">
+    ${pl===1?'<div class="crown">👑</div>':''}
+    <div class="ava">${esc(em)}</div><div class="pn">${esc(nm)}</div><div class="pp">${p.pts} ${p.pts===1?'punto':'puntos'}</div>
+    <div class="blk" style="height:${H[pl]||60}px"><span>${pl}</span></div></div>`}).join('');
+  $('rank').innerHTML=r.slice(order.length).map((p,k)=>{const i=k+order.length;return `<div class="rk"><span class="n">${place[i]}</span><span class="dot" style="background:${p.c}"></span><span class="p">${esc(p.n)}</span><b>${p.pts}</b></div>`}).join('');
+  const cols=G.players.map(p=>p.c);
+  $('confetti').innerHTML=Array.from({length:70},(_,k)=>`<i style="left:${Math.random()*100}%;background:${cols[k%cols.length]};animation-delay:${(Math.random()*1.2).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.8).toFixed(2)}s;transform:rotate(${Math.random()*360|0}deg)"></i>`).join('');
   $('played').innerHTML=G.history.map(h=>`<li>${esc(h.t)} — ${esc(h.a)}${h.who?' · <span style="color:var(--ink)">'+esc(h.who)+'</span>':''}</li>`).join('');
 }
 
