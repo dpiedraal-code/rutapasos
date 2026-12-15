@@ -55,7 +55,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 </style>
 <section id="setup">
   <div class="head">
-    <h1>Adivina la canción</h1>
+    <h1>Adivina la canción <button class="help" data-help aria-label="Cómo se juega">?</button></h1>
     <span class="mute">De 2 a 4 jugadores · fragmentos de 30 s de Deezer</span>
   </div>
 
@@ -126,6 +126,10 @@ button{touch-action:manipulation}
 .dz{margin-top:12px;font-size:14px;padding:8px 14px;min-height:40px;background:transparent;border:1px solid var(--line);color:var(--ink)}
 .foot{margin-top:40px;text-align:center;font-size:13px;color:var(--mute)}
 .foot a{color:var(--mute)}
+.help{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font:700 18px 'Space Grotesk',sans-serif;background:var(--line);color:var(--ink);vertical-align:middle;margin-left:6px}
+dialog{max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -140,7 +144,7 @@ button{touch-action:manipulation}
 </style>
 <section id="game" class="hide">
   <div class="top">
-    <span class="ttl" id="rnd" style="font-size:22px"></span>
+    <span class="row" style="gap:10px"><span class="ttl" id="rnd" style="font-size:22px"></span><button class="help" data-help aria-label="Cómo se juega">?</button></span>
     <span class="tag" id="ctag"></span>
   </div>
   <div class="scores" id="scores"></div>
@@ -181,6 +185,19 @@ button{touch-action:manipulation}
   </div>
 </section>
 
+<dialog id="helpd">
+  <h2>Cómo se juega</h2>
+  <ol>
+    <li><b>Poned vuestros nombres</b> (de 2 a 4) y elegid un modo: reguetón, fiesta y verbena, rap y pop, rock o <b>Por artistas</b>, donde elegís vosotros de 3 a 5 artistas.</li>
+    <li>Dad al <b>▶</b>: suenan <b>10 segundos</b> de una canción al azar.</li>
+    <li><b>Gritad</b> el título y el artista en cuanto la sepáis. Podéis volver a escucharla si nadie la saca.</li>
+    <li>Pulsad <b>Ver qué canción era</b> y marcad a cada uno lo que dijo bien:
+      <br><b>Artista +1</b> y <b>Título +1</b> (en el modo Por artistas solo cuenta la canción).</li>
+    <li>Pasad a la siguiente. Al final sale quién ha ganado y la lista de canciones.</li>
+  </ol>
+  <p class="mute">Trucos: las canciones no se repiten hasta que salen todas. Si una no la conocéis, pulsad «No la conocemos» y no volverá. En el ordenador, la barra espaciadora también reproduce. Para jugar por Discord, compartid la pantalla con el sonido del navegador.</p>
+  <form method="dialog"><button class="pri" style="width:100%">Entendido</button></form>
+</dialog>
 <footer class="foot">
   <div class="row" style="justify-content:center"><button id="share" class="chip">Compartir el juego</button></div>
   <p>Fragmentos de 30 s vía la API pública de Deezer. Toda la música pertenece a sus artistas y discográficas; aquí solo se escucha un trozo y se enlaza a la canción entera.</p>
@@ -382,6 +399,7 @@ function drawCats(){
 }
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new Set(Object.keys(CAT)):new Set([c]);drawCats()};
 drawPlayers();drawCats();
+document.addEventListener('click',e=>{if(e.target.closest('[data-help]')){const d=$('helpd');d.showModal?d.showModal():d.setAttribute('open','')}});
 $('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Adivina la canción',text:'Suenan 10 segundos, ¿quién la saca antes?',url});return}await navigator.clipboard.writeText(url);$('share').textContent='Enlace copiado'}catch(e){}};
 let AM=false,arts=[];
 const SUG=['Bad Bunny','Quevedo','Karol G','Feid','Rosalía','Aitana','Estopa','Melendi','El Canto del Loco','Fito & Fitipaldis','Camela','Omar Montes','Linkin Park','Nirvana','Green Day','Eminem','Drake','Dua Lipa','Taylor Swift','Shakira'];
