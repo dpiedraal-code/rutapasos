@@ -396,7 +396,7 @@ async function lookup(e){
       if(!rs.length)continue;
       rs.sort((x,y)=>scoreOf(y.title,y.artist.name,title,artist1)-scoreOf(x.title,x.artist.name,title,artist1));
       const r=rs[0],sc=scoreOf(r.title,r.artist.name,title,artist1);
-      if(sc>=5)return{...e,t:r.title,a:r.artist.name,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
+      if(sc>=5||(sc===4&&title.length>=12))return{...e,t:r.title,a:r.artist.name,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''};
       why='no coincide ('+r.title+')';
     }catch(err){why='deezer '+err.message;diag.deezer=err.message;break}
   }
