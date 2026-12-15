@@ -54,7 +54,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-4px 0 12px;font-size:14px">Elige uno o mézclalos.</p>
+    <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de los tres.</p>
     <div class="row" id="cats"></div>
     <div class="row" style="margin-top:16px">
       <label for="rounds" class="mute">Canciones por partida</label>
@@ -281,7 +281,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
 
 let names=['Jugador 1','Jugador 2','Jugador 3'];
-let cats=new Set(['es','reg','en']);
+let cats=new Set(['reg']);
 let G=null, deck=[], used=new Set();
 const audio=new Audio(); audio.preload='auto';
 let limit=0, raf=0;
@@ -295,9 +295,10 @@ $('plist').addEventListener('input',e=>{if(e.target.dataset.i!=null)names[e.targ
 $('plist').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){names.splice(+d,1);drawPlayers()}});
 $('addp').onclick=()=>{if(names.length<4){names.push('Jugador '+(names.length+1));drawPlayers()}};
 function drawCats(){
-  $('cats').innerHTML=Object.keys(CAT).map(k=>`<button class="chip ${cats.has(k)?'on':''}" data-c="${k}">${CAT[k]}</button>`).join('');
+  const all=cats.size===Object.keys(CAT).length;
+  $('cats').innerHTML=Object.keys(CAT).map(k=>`<button class="chip ${!all&&cats.has(k)?'on':''}" data-c="${k}">${CAT[k]}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="mix">Mezcla de todo</button>`;
 }
-$('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats.has(c)?cats.delete(c):cats.add(c);if(!cats.size)cats.add(c);drawCats()};
+$('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new Set(Object.keys(CAT)):new Set([c]);drawCats()};
 drawPlayers();drawCats();
 
 /* ---------- songs ---------- */
