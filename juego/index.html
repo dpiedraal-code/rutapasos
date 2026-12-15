@@ -92,7 +92,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 21 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 22 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
@@ -105,6 +105,12 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
       <div class="row" id="adiff"><button class="chip on" data-d="0">👵 Se la sabe hasta mi abuela</button><button class="chip" data-d="1">🎧 Fan de verdad</button><button class="chip" data-d="2">🕵️ No se la sabe ni Perry</button></div>
       <p class="mute" style="font-size:13px;margin:10px 0 0">En este modo el artista ya lo sabéis: solo puntúa decir la canción o cantarla.</p>
       <p id="amsg" style="color:var(--acc);margin:8px 0 0"></p>
+    </div>
+    <button id="pmode" class="chip" style="margin-top:10px;width:100%">📀 Una playlist de Deezer</button>
+    <div id="ppanel" class="hide" style="margin-top:12px">
+      <form id="pform" class="row"><input id="pin" placeholder="Busca, p. ej. «España 2000», o pega el enlace" style="flex:1" autocomplete="off"><button>Buscar</button></form>
+      <div id="pres" style="margin-top:10px;display:grid;gap:8px"></div>
+      <p id="pmsg" class="mute" style="font-size:13px;margin:8px 0 0"></p>
     </div>
     <div class="row" style="margin-top:16px">
       <label for="rounds" class="mute">Canciones por partida</label>
@@ -165,6 +171,8 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 .sw{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}.sw.on{border-color:#fff}
 .em{width:40px;height:40px;min-height:0;padding:0;font-size:22px;background:transparent}.em.on{background:var(--line)}
 #ban.on{background:var(--ink);color:var(--bg)}
+.plr{display:flex;justify-content:flex-start;text-align:left;background:#0f1116;border:1px solid var(--line);width:100%}
+.plr span{display:grid}.plr small{color:var(--mute);font-size:13px}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -460,7 +468,38 @@ $('aform').onsubmit=e=>{e.preventDefault();addArt($('ain').value);$('ain').value
 $('achosen').onclick=e=>{const b=e.target.closest('[data-ri]');if(b){arts.splice(+b.dataset.ri,1);drawArts()}};
 $('asug').onclick=e=>{const b=e.target.closest('[data-sa]');if(b)addArt(b.dataset.sa)};
 $('amode').onclick=()=>{AM=!AM;$('amode').classList.toggle('on',AM);$('apanel').classList.toggle('hide',!AM);$('cats').style.opacity=AM?.3:1;drawArts()};
-$('cats').addEventListener('click',()=>{if(AM){AM=false;$('amode').classList.remove('on');$('apanel').classList.add('hide');$('cats').style.opacity=1}});
+let PM=null;
+function offModes(){AM=false;$('amode').classList.remove('on');$('apanel').classList.add('hide');PMoff()}
+function PMoff(){PM=null;$('pmode').classList.remove('on');$('ppanel').classList.add('hide');$('pmode').textContent='📀 Una playlist de Deezer'}
+$('cats').addEventListener('click',()=>{offModes();$('cats').style.opacity=1});
+$('amode').addEventListener('click',()=>{PMoff()});
+$('pmode').onclick=()=>{const open=$('ppanel').classList.contains('hide');AM=false;$('amode').classList.remove('on');$('apanel').classList.add('hide');$('ppanel').classList.toggle('hide',!open);$('pmode').classList.toggle('on',open||!!PM);$('cats').style.opacity=open||PM?.3:1};
+function plRow(p){return `<button class="plr" data-pid="${p.id}" data-pt="${esc(p.title)}"><span><b>${esc(p.title)}</b><small>${p.nb_tracks||'?'} canciones${p.user&&p.user.name?' · '+esc(p.user.name):''}</small></span></button>`}
+$('pform').onsubmit=async e=>{
+  e.preventDefault();const v=$('pin').value.trim();if(!v)return;
+  $('pres').innerHTML='';$('pmsg').textContent='Buscando…';
+  const id=(v.match(/playlist\/(\d+)/)||v.match(/^(\d{5,})$/)||[])[1];
+  if(/link\.deezer\.com|deezer\.page\.link/.test(v)&&!id){$('pmsg').textContent='Los enlaces cortos de Deezer no se pueden abrir desde aquí. Escribe el nombre de la playlist y búscala.';return}
+  try{
+    if(id){const p=await jsonp(`https://api.deezer.com/playlist/${id}?output=jsonp`);if(p.error)throw 0;$('pres').innerHTML=plRow(p);$('pmsg').textContent='Tócala para elegirla.';return}
+    const d=await jsonp(`https://api.deezer.com/search/playlist?q=${encodeURIComponent(v)}&limit=8&output=jsonp`);
+    const rs=(d.data||[]);$('pres').innerHTML=rs.map(plRow).join('');
+    $('pmsg').textContent=rs.length?'Toca la que quieras.':'No he encontrado ninguna. Prueba con otras palabras.';
+  }catch(err){$('pmsg').textContent='No se ha podido buscar. Inténtalo otra vez.'}
+};
+$('pres').onclick=e=>{const b=e.target.closest('[data-pid]');if(!b)return;PM={id:b.dataset.pid,title:b.dataset.pt};$('ppanel').classList.add('hide');$('pmode').classList.add('on');$('pmode').textContent='📀 '+PM.title+' · tocar para cambiar';$('cats').style.opacity=.3};
+async function loadPlaylist(){
+  const out=[];let url=`https://api.deezer.com/playlist/${PM.id}/tracks?limit=100&index=0&output=jsonp`;
+  for(let page=0;page<4&&url;page++){
+    try{const d=await jsonp(url+(url.includes('output=jsonp')?'':'&output=jsonp'));
+      for(const r of d.data||[]){if(!r.preview)continue;out.push({cat:'pl',a:r.artist.name,t:r.title,id:'pl|'+r.id,url:r.preview,link:r.link,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''})}
+      url=d.next||null;
+    }catch(e){break}
+  }
+  for(let i=out.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[out[i],out[j]]=[out[j],out[i]]}
+  const fresh=out.filter(x=>!used.has(x.id)&&!ban.has(x.id));
+  G.adeck=(fresh.length>=5?fresh:out.filter(x=>!ban.has(x.id)));
+}
 async function loadArtists(){
   const per=[];
   for(const name of arts){
@@ -551,7 +590,7 @@ async function lookup(e){
 }
 let fails=0;const diag={};
 async function nextSong(){
-  if(G&&G.am){const s=(G.adeck||[]).pop();if(!s)return null;used.add(s.id);saveUsed();return s}
+  if(G&&(G.am||G.pm)){const s=(G.adeck||[]).pop();if(!s)return null;used.add(s.id);saveUsed();return s}
   while(true){
     if(!deck.length)buildDeck();
     const e=deck.pop();
@@ -567,8 +606,9 @@ $('start').onclick=()=>{
   try{audio.src='data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiJrDCQBTcu3UrAIwUdkRgQbFAZC1CQEwTJ9mjRvBA4UOLD8nKVOWfh+UlK3z/177OXrfOdKl7pyn3Xf//WreyTRUoAWgBgkOAGbZHBgG1OF6zM82DWbZaUmMBptgQhGjsyYqc9ae9XFz280948NMBWInljyzsNRFLPWdnZGWrddDsjK1unuSrVN9jJsK8KuQtQCtMBjCEtImISdNKJOopIpBFpNSMbIHCSRpRR5iakjTiyzLhchUUBwCgyKiweBv/7UsQbg8isVNoMPMjAAAA0gAAABEVFGmgqK////9bP/6XCykxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';audio.play().then(()=>audio.pause()).catch(()=>{})}catch(e){}
   const ps=names.map((n,i)=>n.trim()||'Jugador '+(i+1));
   if(AM&&arts.length<3){$('amsg').textContent='Elige al menos 3 artistas';return}
-  G={am:AM,players:ps.map((n,i)=>({n:pemo[i]+' '+n,c:COL[pcol[i]],pts:0})),rounds:+$('rounds').value,round:0,history:[]};
+  G={am:AM,pm:!!PM,players:ps.map((n,i)=>({n:pemo[i]+' '+n,c:COL[pcol[i]],pts:0})),rounds:+$('rounds').value,round:0,history:[]};
   if(AM){show('game');G.pending=loadArtists().then(nextSong);newRound()}
+  else if(PM){show('game');G.pending=loadPlaylist().then(nextSong);newRound()}
   else{buildDeck();show('game');G.pending=nextSong();newRound()}
 };
 $('again').onclick=()=>{G.players.forEach(p=>p.pts=0);G.round=0;G.history=[];show('game');newRound()};
@@ -593,7 +633,7 @@ async function newRound(){
   }
   G.cur=s;G.pending=nextSong();
   audio.src=s.url;audio.load();
-  $('ctag').textContent=(CAT[s.cat]||'Por artistas')+' · '+s.src+(diag.skipped?' · saltadas '+diag.skipped:'');$('ctag').classList.remove('hide');
+  $('ctag').textContent=(s.cat==='pl'?'📀 '+(PM?PM.title:'Playlist'):CAT[s.cat]||'Por artistas')+' · '+s.src+(diag.skipped?' · saltadas '+diag.skipped:'');$('ctag').classList.remove('hide');
   $('loading').classList.add('hide');$('board').classList.remove('hide');
   G.phase='play';drawBoard();
 }
