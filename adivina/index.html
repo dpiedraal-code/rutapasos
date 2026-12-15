@@ -54,9 +54,18 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 10 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 11 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
     <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de los tres.</p>
     <div class="row" id="cats"></div>
+    <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
+    <div id="apanel" class="hide" style="margin-top:12px">
+      <form id="aform" class="row"><input id="ain" placeholder="Escribe un artista" style="flex:1" autocomplete="off"><button>Añadir</button></form>
+      <div class="row" id="achosen" style="margin-top:10px"></div>
+      <p class="mute" style="font-size:13px;margin:12px 0 6px">O toca alguno:</p>
+      <div class="row" id="asug"></div>
+      <p class="mute" style="font-size:13px;margin:10px 0 0">En este modo el artista ya lo sabéis: solo puntúa decir la canción o cantarla.</p>
+      <p id="amsg" style="color:var(--acc);margin:8px 0 0"></p>
+    </div>
     <div class="row" style="margin-top:16px">
       <label for="rounds" class="mute">Canciones por partida</label>
       <select id="rounds"><option>10</option><option selected>15</option><option>20</option><option>30</option></select>
@@ -351,6 +360,40 @@ function drawCats(){
 }
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cats=c==='mix'?new Set(Object.keys(CAT)):new Set([c]);drawCats()};
 drawPlayers();drawCats();
+let AM=false,arts=[];
+const SUG=['Bad Bunny','Quevedo','Karol G','Feid','Rosalía','Aitana','Estopa','Melendi','El Canto del Loco','Fito & Fitipaldis','Camela','Omar Montes','Linkin Park','Nirvana','Green Day','Eminem','Drake','Dua Lipa','Taylor Swift','Shakira'];
+function drawArts(){
+  $('achosen').innerHTML=arts.map((a,i)=>`<button class="chip on" data-ri="${i}">${esc(a)} ✕</button>`).join('')||'<span class="mute" style="font-size:14px">Aún no has elegido ninguno</span>';
+  $('asug').innerHTML=SUG.filter(a=>!arts.includes(a)).map(a=>`<button class="chip" data-sa="${esc(a)}">${esc(a)}</button>`).join('');
+}
+function addArt(a){a=a.trim();if(!a||arts.some(x=>x.toLowerCase()===a.toLowerCase()))return;if(arts.length>=5){$('amsg').textContent='Máximo 5 artistas';return}$('amsg').textContent='';arts.push(a);drawArts()}
+$('aform').onsubmit=e=>{e.preventDefault();addArt($('ain').value);$('ain').value=''};
+$('achosen').onclick=e=>{const b=e.target.closest('[data-ri]');if(b){arts.splice(+b.dataset.ri,1);drawArts()}};
+$('asug').onclick=e=>{const b=e.target.closest('[data-sa]');if(b)addArt(b.dataset.sa)};
+$('amode').onclick=()=>{AM=!AM;$('amode').classList.toggle('on',AM);$('apanel').classList.toggle('hide',!AM);$('cats').style.opacity=AM?.3:1;drawArts()};
+$('cats').addEventListener('click',()=>{if(AM){AM=false;$('amode').classList.remove('on');$('apanel').classList.add('hide');$('cats').style.opacity=1}});
+async function loadArtists(){
+  const per=[];
+  for(const name of arts){
+    try{
+      const a=await jsonp(`https://api.deezer.com/search/artist?q=${encodeURIComponent(name)}&limit=1&output=jsonp`);
+      const art=a.data&&a.data[0];if(!art)continue;
+      const tp=await jsonp(`https://api.deezer.com/artist/${art.id}/top?limit=50&output=jsonp`);
+      const seen=new Set(),list=[];
+      for(const r of tp.data||[]){
+        const k=norm(r.title);
+        if(!r.preview||seen.has(k)||/remix|live|en vivo|karaoke|instrumental|acoustic|sped up|slowed/i.test(r.title))continue;
+        seen.add(k);list.push({cat:'art',a:r.artist.name,t:r.title,id:'art|'+art.name+'|'+k,url:r.preview,src:'Deezer',cover:r.album&&(r.album.cover_big||r.album.cover_medium)||''});
+      }
+      for(let i=list.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[list[i],list[j]]=[list[j],list[i]]}
+      const fresh=list.filter(x=>!used.has(x.id)&&!ban.has(x.id));
+      per.push(fresh.length>=5?fresh:list.filter(x=>!ban.has(x.id)));
+    }catch(e){}
+  }
+  const out=[];let k=0;
+  while(per.some(l=>l.length)){const l=per[k++%per.length];if(l.length)out.push(l.pop())}
+  G.adeck=out.reverse();
+}
 $('reset').onclick=()=>{used.clear();ban.clear();LS.set('adv_used',[]);LS.set('adv_ban',[]);$('reset').textContent='Hecho';$('reset').disabled=true};
 
 /* ---------- songs ---------- */
@@ -416,6 +459,7 @@ async function lookup(e){
 }
 let fails=0;const diag={};
 async function nextSong(){
+  if(G&&G.am){const s=(G.adeck||[]).pop();if(!s)return null;used.add(s.id);saveUsed();return s}
   while(true){
     if(!deck.length)buildDeck();
     const e=deck.pop();
@@ -430,8 +474,10 @@ function show(id){for(const s of ['setup','game','end'])$(s).classList.toggle('h
 $('start').onclick=()=>{
   try{audio.src='data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiJrDCQBTcu3UrAIwUdkRgQbFAZC1CQEwTJ9mjRvBA4UOLD8nKVOWfh+UlK3z/177OXrfOdKl7pyn3Xf//WreyTRUoAWgBgkOAGbZHBgG1OF6zM82DWbZaUmMBptgQhGjsyYqc9ae9XFz280948NMBWInljyzsNRFLPWdnZGWrddDsjK1unuSrVN9jJsK8KuQtQCtMBjCEtImISdNKJOopIpBFpNSMbIHCSRpRR5iakjTiyzLhchUUBwCgyKiweBv/7UsQbg8isVNoMPMjAAAA0gAAABEVFGmgqK////9bP/6XCykxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';audio.play().then(()=>audio.pause()).catch(()=>{})}catch(e){}
   const ps=names.map((n,i)=>n.trim()||'Jugador '+(i+1));
-  G={players:ps.map((n,i)=>({n,c:COL[i],k:KEYS[i],pts:0})),rounds:+$('rounds').value,round:0,history:[]};
-  buildDeck();show('game');G.pending=nextSong();newRound();
+  if(AM&&arts.length<3){$('amsg').textContent='Elige al menos 3 artistas';return}
+  G={am:AM,players:ps.map((n,i)=>({n,c:COL[i],k:KEYS[i],pts:0})),rounds:+$('rounds').value,round:0,history:[]};
+  if(AM){show('game');G.pending=loadArtists().then(nextSong);newRound()}
+  else{buildDeck();show('game');G.pending=nextSong();newRound()}
 };
 $('again').onclick=()=>{G.players.forEach(p=>p.pts=0);G.round=0;G.history=[];show('game');newRound()};
 $('newp').onclick=()=>{stop();show('setup')};
@@ -455,7 +501,7 @@ async function newRound(){
   }
   G.cur=s;G.pending=nextSong();
   audio.src=s.url;audio.load();
-  $('ctag').textContent=CAT[s.cat]+' · '+s.src+(diag.skipped?' · saltadas '+diag.skipped:'');$('ctag').classList.remove('hide');
+  $('ctag').textContent=(CAT[s.cat]||'Por artistas')+' · '+s.src+(diag.skipped?' · saltadas '+diag.skipped:'');$('ctag').classList.remove('hide');
   $('loading').classList.add('hide');$('board').classList.remove('hide');
   G.phase='play';drawBoard();
 }
@@ -482,7 +528,7 @@ function reveal(){
   $('board').classList.add('hide');$('panel').classList.remove('hide');
   $('panel').innerHTML=`<div class="rev">${s.cover?`<img src="${esc(s.cover)}" alt="">`:''}<div><p class="mute" style="margin:0">Era…</p><p class="ttl">${esc(s.t)}</p><p style="margin:4px 0 0;font-size:18px">${esc(s.a)}</p></div></div>
     <p style="margin:22px 0 4px">¿Quién ha acertado?</p><p class="mute" style="margin:0 0 10px;font-size:14px">Marca a cada uno lo que haya dicho bien. El artista y el título pueden ser de personas distintas.</p>
-    <div id="who" class="who">${G.players.map((p,i)=>`<div class="wr"><span class="wn"><span class="dot" style="background:${p.c}"></span>${esc(p.n)}</span><button class="tg" data-w="${i}" data-k="a">Artista +1</button><button class="tg" data-w="${i}" data-k="t">Título +1</button></div>`).join('')}</div>
+    <div id="who" class="who">${G.players.map((p,i)=>`<div class="wr"><span class="wn"><span class="dot" style="background:${p.c}"></span>${esc(p.n)}</span>${G.am?'':`<button class="tg" data-w="${i}" data-k="a">Artista +1</button>`}<button class="tg" data-w="${i}" data-k="t">${G.am?'Canción +1':'Título +1'}</button></div>`).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:18px"><button id="replay">Escucharla otra vez</button><button id="ban">No la conocemos, no ponerla más</button><button class="pri" id="nx">${last?'Ver resultados':'Siguiente canción'}</button></div>`;
   $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=G.win[+b.dataset.w],k=b.dataset.k;w[k]=w[k]?0:1;b.classList.toggle('on',!!w[k])};
   $('replay').onclick=()=>playTo(30);
