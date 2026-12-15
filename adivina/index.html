@@ -48,7 +48,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 .head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:transparent;color:var(--mute)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-.pl{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:10px}
+.pl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:10px}
 .dot{width:14px;height:14px;border-radius:50%}
 .key{font-family:'Space Grotesk';font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 .x{padding:8px 12px;min-height:40px;background:transparent;color:var(--mute)}
@@ -61,6 +61,7 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Jugadores</h2>
+    <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca el círculo de cada uno para elegir su color y su emoji.</p>
     <div id="plist"></div>
     <button id="addp" class="chip">+ Añadir jugador</button>
     
@@ -68,8 +69,8 @@ input,select{font:inherit;font-size:16px;background:#0f1116;color:var(--ink);bor
 
   <div class="card">
     <h2>Modo de juego</h2>
-    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 14 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
-    <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de los tres.</p>
+    <p class="mute" style="margin:-6px 0 10px;font-size:13px">Versión 15 · las canciones no se repiten hasta que salgan todas las del modo. <button id="reset" class="x" style="padding:4px 6px;min-height:0;font-size:13px;text-decoration:underline">Olvidar las ya jugadas</button></p>
+    <p class="mute" style="margin:-4px 0 12px;font-size:14px">Toca uno. Con «Mezcla de todo» salen de todos.</p>
     <div class="row" id="cats"></div>
     <button id="amode" class="chip" style="margin-top:12px;width:100%">🎤 Por artistas: elige de 3 a 5</button>
     <div id="apanel" class="hide" style="margin-top:12px">
@@ -134,6 +135,10 @@ dialog ol{padding-left:20px;margin:0 0 12px}dialog li{margin-bottom:8px}
 #who .bz small{font:700 20px 'Space Grotesk',sans-serif;opacity:1}
 #who .bz.sc1{background:color-mix(in srgb,var(--c) 45%,transparent);color:#fff}
 #who .bz.sc2{background:var(--c);color:#0d0e12}
+.av{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:22px}
+.pick{grid-column:1/-1;background:#0f1116;border:1px solid var(--line);border-radius:12px;padding:10px}
+.sw{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}.sw.on{border-color:#fff}
+.em{width:40px;height:40px;min-height:0;padding:0;font-size:22px;background:transparent}.em.on{background:var(--line)}
 .bz.sel{outline:4px solid #fff;outline-offset:3px}
 .cnt{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:clamp(64px,22vw,110px);line-height:1;margin-top:24px}
 .bz.out{filter:grayscale(1);opacity:.25}
@@ -375,12 +380,13 @@ Papa Roach|Last Resort`
 };
 const CAT={reg:'Reguetón de ahora',es:'Fiesta y verbena',en:'Rap y pop en inglés',rock:'Rock de siempre'};
 const STG=[0.5,1,2,4,8,15], PTS=[6,5,4,3,2,1], MAX=15;
-const KEYS=['','','','','','','',''], COL=['#ff4d6d','#3ec1ff','#ffc53d','#7ee081','#c49bff','#ff9f43','#2ee6d6','#ff7bd5'];
+const KEYS=['','','','','','','',''], COL=['#ff4d6d','#3ec1ff','#ffc53d','#7ee081','#c49bff','#ff9f43','#2ee6d6','#ff7bd5','#f5f5f5','#8d99ae','#b5e550','#e05a2b'];
+const EMO=['😎','🔥','🎤','🎧','🕺','💃','👑','🐐','🦄','🐸','🍺','🌶️','🎸','🥁','🤠','👽','💀','🦖','🍕','⚡'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
 
-let names=['Jugador 1','Jugador 2','Jugador 3'];
+let names=['Jugador 1','Jugador 2','Jugador 3'],pcol=[0,1,2],pemo=['😎','🔥','🎤'],popen=-1;
 let cats=new Set(['reg']);
 let G=null, deck=[];
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -391,12 +397,19 @@ let limit=0, raf=0;
 
 /* ---------- setup ---------- */
 function drawPlayers(){
-  $('plist').innerHTML=names.map((n,i)=>`<div class="pl"><span class="dot" style="background:${COL[i]}"></span><input data-i="${i}" value="${esc(n)}" maxlength="16" aria-label="Nombre del jugador ${i+1}">${names.length>2?`<button class="x" data-del="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}</div>`).join('');
+  $('plist').innerHTML=names.map((n,i)=>`<div class="pl"><button class="av" data-av="${i}" style="background:${COL[pcol[i]]}" aria-label="Cambiar color y emoji">${pemo[i]}</button><input data-i="${i}" value="${esc(n)}" maxlength="16" aria-label="Nombre del jugador ${i+1}">${names.length>2?`<button class="x" data-del="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}${popen===i?`<div class="pick"><div class="row">${COL.map((c,k)=>`<button class="sw ${pcol[i]===k?'on':''}" data-pc="${k}" style="background:${c}" aria-label="Color ${k+1}"></button>`).join('')}</div><div class="row" style="margin-top:8px">${EMO.map(em=>`<button class="em ${pemo[i]===em?'on':''}" data-pe="${em}">${em}</button>`).join('')}</div></div>`:''}</div>`).join('');
   $('addp').classList.toggle('hide',names.length>=8);
 }
 $('plist').addEventListener('input',e=>{if(e.target.dataset.i!=null)names[e.target.dataset.i]=e.target.value});
-$('plist').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){names.splice(+d,1);drawPlayers()}});
-$('addp').onclick=()=>{if(names.length<8){names.push('Jugador '+(names.length+1));drawPlayers()}};
+
+$('plist').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.del!=null){const d=+t.dataset.del;names.splice(d,1);pcol.splice(d,1);pemo.splice(d,1);popen=-1;drawPlayers();return}
+  if(t.dataset.av!=null){const i=+t.dataset.av;popen=popen===i?-1:i;drawPlayers();return}
+  if(t.dataset.pc!=null&&popen>-1){const k=+t.dataset.pc,o=pcol.indexOf(k);if(o>-1&&o!==popen)pcol[o]=pcol[popen];pcol[popen]=k;drawPlayers();return}
+  if(t.dataset.pe!=null&&popen>-1){pemo[popen]=t.dataset.pe;drawPlayers()}
+});
+$('addp').onclick=()=>{if(names.length<8){names.push('Jugador '+(names.length+1));pcol.push(COL.findIndex((c,k)=>!pcol.includes(k)));pemo.push(EMO.find(x=>!pemo.includes(x)));popen=-1;drawPlayers()}};
 function drawCats(){
   const all=cats.size===Object.keys(CAT).length;
   $('cats').innerHTML=Object.keys(CAT).map(k=>`<button class="chip ${!all&&cats.has(k)?'on':''}" data-c="${k}">${CAT[k]}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="mix">Mezcla de todo</button>`;
@@ -520,7 +533,7 @@ $('start').onclick=()=>{
   try{audio.src='data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiJrDCQBTcu3UrAIwUdkRgQbFAZC1CQEwTJ9mjRvBA4UOLD8nKVOWfh+UlK3z/177OXrfOdKl7pyn3Xf//WreyTRUoAWgBgkOAGbZHBgG1OF6zM82DWbZaUmMBptgQhGjsyYqc9ae9XFz280948NMBWInljyzsNRFLPWdnZGWrddDsjK1unuSrVN9jJsK8KuQtQCtMBjCEtImISdNKJOopIpBFpNSMbIHCSRpRR5iakjTiyzLhchUUBwCgyKiweBv/7UsQbg8isVNoMPMjAAAA0gAAABEVFGmgqK////9bP/6XCykxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';audio.play().then(()=>audio.pause()).catch(()=>{})}catch(e){}
   const ps=names.map((n,i)=>n.trim()||'Jugador '+(i+1));
   if(AM&&arts.length<3){$('amsg').textContent='Elige al menos 3 artistas';return}
-  G={am:AM,players:ps.map((n,i)=>({n,c:COL[i],k:KEYS[i],pts:0})),rounds:+$('rounds').value,round:0,history:[]};
+  G={am:AM,players:ps.map((n,i)=>({n:pemo[i]+' '+n,c:COL[pcol[i]],pts:0})),rounds:+$('rounds').value,round:0,history:[]};
   if(AM){show('game');G.pending=loadArtists().then(nextSong);newRound()}
   else{buildDeck();show('game');G.pending=nextSong();newRound()}
 };
